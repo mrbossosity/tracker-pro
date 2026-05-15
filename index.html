@@ -1,0 +1,1659 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>TrackerPro | Survey Analytics</title>
+        <style>
+            :root {
+                --bg-main: #0f172a;
+                --bg-card: #1e293b;
+                --bg-hover: #334155;
+                --text-main: #f8fafc;
+                --text-dim: #94a3b8;
+                --accent: #38bdf8;
+                --success: #22c55e;
+                --warning: #f59e0b;
+                --error: #ef4444;
+                --border: #334155;
+                --font-family: "Inter", system-ui, -apple-system, sans-serif;
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                background-color: var(--bg-main);
+                color: var(--text-main);
+                font-family: var(--font-family);
+                line-height: 1.5;
+                overflow-x: hidden;
+            }
+
+            .app-container {
+                display: flex;
+                min-height: 100vh;
+            }
+
+            .sidebar {
+                width: 260px;
+                background: var(--bg-card);
+                border-right: 1px solid var(--border);
+                display: flex;
+                flex-direction: column;
+                padding: 1.5rem;
+                position: fixed;
+                height: 100vh;
+                z-index: 50;
+            }
+
+            .main-content {
+                margin-left: 260px;
+                flex: 1;
+                padding: 2rem;
+                max-width: 1400px;
+            }
+
+            .logo {
+                font-size: 1.25rem;
+                font-weight: 800;
+                margin-bottom: 2rem;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                color: var(--accent);
+            }
+
+            .nav-link {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                padding: 0.75rem 1rem;
+                border-radius: 0.5rem;
+                color: var(--text-dim);
+                text-decoration: none;
+                transition: all 0.2s;
+                margin-bottom: 0.25rem;
+                cursor: pointer;
+            }
+
+            .nav-link:hover,
+            .nav-link.active {
+                background: var(--bg-hover);
+                color: var(--text-main);
+            }
+
+            .nav-link.active {
+                border-left: 4px solid var(--accent);
+            }
+
+            .card {
+                background: var(--bg-card);
+                border-radius: 0.75rem;
+                padding: 1.5rem;
+                border: 1px solid var(--border);
+                margin-bottom: 1.5rem;
+            }
+
+            .grid {
+                display: grid;
+                gap: 1.5rem;
+            }
+            .grid-2 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .grid-3 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .grid-4 {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .stat-val {
+                font-size: 1.5rem;
+                font-weight: 700;
+                color: var(--text-main);
+            }
+            .stat-label {
+                font-size: 0.875rem;
+                color: var(--text-dim);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+            .stat-sub {
+                font-size: 0.75rem;
+                color: var(--text-dim);
+                margin-top: 0.25rem;
+            }
+            .stat-pending {
+                font-size: 1rem;
+                font-weight: 400;
+                color: var(--warning);
+                margin-left: 0.5rem;
+            }
+
+            .btn {
+                background: var(--accent);
+                color: var(--bg-main);
+                border: none;
+                padding: 0.6rem 1.2rem;
+                border-radius: 0.4rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            .btn:hover {
+                opacity: 0.9;
+                transform: translateY(-1px);
+            }
+            .btn-outline {
+                background: transparent;
+                border: 1px solid var(--border);
+                color: var(--text-main);
+            }
+            .btn-danger {
+                background: var(--error);
+                color: white;
+            }
+            .btn-success {
+                background: var(--success);
+                color: var(--bg-main);
+            }
+
+            input,
+            select,
+            textarea {
+                background: var(--bg-main);
+                border: 1px solid var(--border);
+                color: var(--text-main);
+                padding: 0.7rem;
+                border-radius: 0.4rem;
+                width: 100%;
+                margin-top: 0.25rem;
+                font-size: 0.95rem;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            th {
+                text-align: left;
+                padding: 1rem;
+                border-bottom: 2px solid var(--border);
+                color: var(--text-dim);
+                font-size: 0.85rem;
+            }
+            td {
+                padding: 1rem;
+                border-bottom: 1px solid var(--border);
+                vertical-align: middle;
+            }
+
+            .badge {
+                padding: 0.25rem 0.6rem;
+                border-radius: 2rem;
+                font-size: 0.7rem;
+                font-weight: 700;
+                text-transform: uppercase;
+            }
+            .badge-pending {
+                background: #ca8a0422;
+                color: #facc15;
+            }
+            .badge-approved {
+                background: #16653422;
+                color: #4ade80;
+            }
+            .badge-rejected {
+                background: #991b1b22;
+                color: #f87171;
+            }
+            .badge-paid {
+                background: #16653422;
+                color: #4ade80;
+            }
+
+            .chart-container {
+                position: relative;
+                width: 100%;
+                height: 320px;
+                margin-top: 1rem;
+            }
+            canvas {
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            #chart-tooltip {
+                position: absolute;
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 0.5rem;
+                padding: 0.75rem;
+                pointer-events: none;
+                z-index: 1000;
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+                font-size: 0.8rem;
+                display: none;
+            }
+
+            .modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.85);
+                backdrop-filter: blur(4px);
+                z-index: 100;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 1rem;
+            }
+
+            .hidden {
+                display: none !important;
+            }
+
+            @media (max-width: 1024px) {
+                .grid-4 {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+                .grid-3 {
+                    grid-template-columns: 1fr;
+                }
+                .grid-2 {
+                    grid-template-columns: 1fr;
+                }
+            }
+            @media (max-width: 768px) {
+                .sidebar {
+                    width: 70px;
+                    padding: 1rem 0.5rem;
+                }
+                .sidebar span,
+                .sidebar .logo span {
+                    display: none;
+                }
+                .main-content {
+                    margin-left: 70px;
+                    padding: 1rem;
+                }
+                .grid-4 {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app-container">
+            <aside class="sidebar">
+                <div class="logo">
+                    <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                    >
+                        <path
+                            d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
+                        />
+                    </svg>
+                    <span>TrackerPro</span>
+                </div>
+
+                <nav>
+                    <div
+                        class="nav-link active"
+                        onclick="app.setView('dashboard')"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                        </svg>
+                        <span>Dashboard</span>
+                    </div>
+                    <div class="nav-link" onclick="app.setView('history')">
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                        </svg>
+                        <span>History</span>
+                    </div>
+                    <div class="nav-link" onclick="app.setView('import')">
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"
+                            />
+                        </svg>
+                        <span>Import</span>
+                    </div>
+                    <div class="nav-link" onclick="app.setView('platforms')">
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
+                            />
+                        </svg>
+                        <span>Platforms</span>
+                    </div>
+                    <div class="nav-link" onclick="app.setView('settings')">
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <circle cx="12" cy="12" r="3" />
+                            <path
+                                d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"
+                            />
+                        </svg>
+                        <span>Settings</span>
+                    </div>
+                </nav>
+
+                <div style="margin-top: auto">
+                    <button
+                        class="btn"
+                        style="width: 100%"
+                        onclick="app.openEntryModal()"
+                    >
+                        + New Entry
+                    </button>
+                </div>
+            </aside>
+
+            <main class="main-content" id="view-container">
+                <!-- View contents injected here -->
+            </main>
+        </div>
+
+        <template id="tpl-dashboard">
+            <h1 style="margin-bottom: 1.5rem">Financial Intelligence</h1>
+
+            <!-- Summary Stats -->
+            <div class="grid grid-4">
+                <div class="card">
+                    <div class="stat-label">Today's Earnings</div>
+                    <div style="display: flex; align-items: baseline">
+                        <div class="stat-val" id="stat-today">$0.00</div>
+                        <span class="stat-pending" id="stat-today-pending"
+                            >($0.00)</span
+                        >
+                    </div>
+                    <div class="stat-sub" id="stat-today-breakdown">
+                        0 surveys
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="stat-label">Month Total</div>
+                    <div style="display: flex; align-items: baseline">
+                        <div class="stat-val" id="stat-month">$0.00</div>
+                        <span class="stat-pending" id="stat-month-pending"
+                            >($0.00)</span
+                        >
+                    </div>
+                    <div class="stat-sub" id="stat-month-range">
+                        Current Month
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="stat-label">Monthly Forecast</div>
+                    <div
+                        class="stat-val"
+                        id="stat-forecast"
+                        style="color: var(--accent)"
+                    >
+                        $0.00
+                    </div>
+                    <div class="stat-sub" id="stat-forecast-sub">
+                        Based on 7-day pace
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="stat-label">All-Time Total</div>
+                    <div style="display: flex; align-items: baseline">
+                        <div class="stat-val" id="stat-all-time">$0.00</div>
+                        <span class="stat-pending" id="stat-all-pending"
+                            >($0.00)</span
+                        >
+                    </div>
+                    <div class="stat-sub" id="stat-all-count">
+                        0 studies total
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-3 mt-4">
+                <!-- Breakdown -->
+                <div class="card" style="grid-column: span 1">
+                    <h3>Daily Platform Breakdown</h3>
+                    <div
+                        id="breakdown-list"
+                        style="
+                            margin-top: 1.5rem;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 1rem;
+                        "
+                    >
+                        <!-- Platform rows injected here -->
+                    </div>
+                    <div
+                        style="
+                            border-top: 1px solid var(--border);
+                            padding-top: 1rem;
+                            margin-top: 0.5rem;
+                            display: flex;
+                            justify-content: space-between;
+                        "
+                    >
+                        <span style="font-weight: 700">Total</span>
+                        <span
+                            id="br-total"
+                            style="font-weight: 700; color: var(--success)"
+                            >$0.00</span
+                        >
+                    </div>
+                </div>
+                <!-- Month Progress Chart -->
+                <div
+                    class="card"
+                    style="grid-column: span 2; position: relative"
+                >
+                    <h3>Monthly Cumulative Growth</h3>
+                    <div class="chart-container" id="chart-parent">
+                        <canvas id="growth-chart"></canvas>
+                        <div id="chart-tooltip"></div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template id="tpl-history">
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 1.5rem;
+                "
+            >
+                <h1>Submission History</h1>
+                <div style="display: flex; gap: 1rem">
+                    <input
+                        type="text"
+                        id="hist-search"
+                        placeholder="Search..."
+                        style="width: 250px"
+                        oninput="app.refreshHistory()"
+                    />
+                    <select
+                        id="hist-filter-status"
+                        onchange="app.refreshHistory()"
+                        style="width: auto"
+                    >
+                        <option value="all">All Status</option>
+                        <option value="APPROVED">Approved / Paid</option>
+                        <option value="AWAITING REVIEW">Pending</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card" style="padding: 0; overflow-x: auto">
+                <table id="history-table">
+                    <thead>
+                        <tr>
+                            <th>Platform</th>
+                            <th>Study Title</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body"></tbody>
+                </table>
+            </div>
+        </template>
+
+        <template id="tpl-import">
+            <div class="card" style="max-width: 800px; margin: 0 auto">
+                <h2>Import Prolific Data</h2>
+                <p style="color: var(--text-dim); margin-bottom: 1.5rem">
+                    Upload your Prolific CSV. This will update existing records
+                    (status/bonuses) and add new ones.
+                </p>
+
+                <div
+                    id="drop-zone"
+                    style="
+                        border: 2px dashed var(--border);
+                        padding: 4rem;
+                        text-align: center;
+                        border-radius: 1rem;
+                        cursor: pointer;
+                        transition: 0.2s;
+                    "
+                >
+                    <svg
+                        width="48"
+                        height="48"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        style="margin-bottom: 1rem; opacity: 0.5"
+                    >
+                        <path
+                            d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"
+                        />
+                    </svg>
+                    <p style="font-weight: 500">
+                        Click or Drag & Drop CSV File
+                    </p>
+                    <input
+                        type="file"
+                        id="csv-input"
+                        accept=".csv"
+                        class="hidden"
+                    />
+                </div>
+
+                <div
+                    id="import-preview"
+                    class="hidden"
+                    style="margin-top: 2rem"
+                >
+                    <h3 id="preview-title">Import Preview</h3>
+                    <p
+                        id="preview-stats"
+                        style="
+                            margin-bottom: 1rem;
+                            font-size: 0.9rem;
+                            color: var(--accent);
+                        "
+                    ></p>
+                    <div
+                        style="
+                            max-height: 300px;
+                            overflow-y: auto;
+                            border: 1px solid var(--border);
+                            border-radius: 0.5rem;
+                        "
+                    >
+                        <table id="preview-table">
+                            <thead
+                                style="
+                                    position: sticky;
+                                    top: 0;
+                                    background: var(--bg-card);
+                                "
+                            >
+                                <tr>
+                                    <th>Study</th>
+                                    <th>Date</th>
+                                    <th>Reward</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-top: 1.5rem">
+                        <button
+                            class="btn btn-success"
+                            onclick="app.commitImport()"
+                        >
+                            Update & Merge
+                        </button>
+                        <button
+                            class="btn btn-outline"
+                            onclick="app.setView('import')"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template id="tpl-platforms">
+            <h1>Platform Management</h1>
+            <div class="grid grid-2 mt-4" id="platforms-list"></div>
+
+            <div class="card mt-4" style="max-width: 500px">
+                <h3>Add New Platform</h3>
+                <form onsubmit="app.handlePlatformSubmit(event)">
+                    <div style="margin-top: 1rem">
+                        <label class="stat-label">Platform Name</label>
+                        <input
+                            type="text"
+                            id="p-name"
+                            required
+                            placeholder="e.g. SurveyJunkie"
+                        />
+                    </div>
+                    <div style="margin-top: 1rem">
+                        <label class="stat-label">Brand Color</label>
+                        <input
+                            type="color"
+                            id="p-color"
+                            value="#38bdf8"
+                            style="height: 45px; padding: 2px"
+                        />
+                    </div>
+                    <button type="submit" class="btn mt-4">
+                        Create Platform
+                    </button>
+                </form>
+            </div>
+        </template>
+
+        <template id="tpl-settings">
+            <h1>Data & Settings</h1>
+            <div class="grid grid-2 mt-4">
+                <div class="card">
+                    <h3>Backup & Restore</h3>
+                    <p
+                        style="
+                            color: var(--text-dim);
+                            font-size: 0.9rem;
+                            margin: 1rem 0;
+                        "
+                    >
+                        Download all your data as a single JSON file. You can
+                        restore this later on any device.
+                    </p>
+                    <div style="display: flex; gap: 0.5rem">
+                        <button
+                            class="btn btn-outline"
+                            onclick="app.exportBackup()"
+                        >
+                            Export Backup
+                        </button>
+                        <button
+                            class="btn btn-outline"
+                            onclick="
+                                document.getElementById('restore-input').click()
+                            "
+                        >
+                            Restore JSON
+                        </button>
+                        <input
+                            type="file"
+                            id="restore-input"
+                            class="hidden"
+                            accept=".json"
+                            onchange="app.importBackup(event)"
+                        />
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Danger Zone</h3>
+                    <p
+                        style="
+                            color: var(--error);
+                            font-size: 0.9rem;
+                            margin: 1rem 0;
+                        "
+                    >
+                        This will permanently wipe all submissions and
+                        platforms. This cannot be undone.
+                    </p>
+                    <button class="btn btn-danger" onclick="app.nukeData()">
+                        Delete All Data
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <div id="entry-modal" class="modal-overlay hidden">
+            <div
+                class="card"
+                style="width: 100%; max-width: 500px; position: relative"
+            >
+                <h2 id="modal-title">New Entry</h2>
+                <form id="entry-form" onsubmit="app.handleEntrySubmit(event)">
+                    <input type="hidden" id="f-id" />
+                    <div style="margin-top: 1rem">
+                        <label class="stat-label">Platform</label>
+                        <select
+                            id="f-platform"
+                            required
+                            onchange="app.updateModalFields()"
+                        ></select>
+                    </div>
+
+                    <div id="prolific-fields">
+                        <div style="margin-top: 1rem">
+                            <label class="stat-label">Study Name / ID</label>
+                            <input type="text" id="f-title" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-2" style="margin-top: 1rem">
+                        <div>
+                            <label class="stat-label">Reward ($)</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                id="f-reward"
+                                required
+                            />
+                        </div>
+                        <div>
+                            <label class="stat-label">Date</label>
+                            <input type="date" id="f-date" required />
+                        </div>
+                    </div>
+
+                    <div id="status-field" style="margin-top: 1rem">
+                        <label class="stat-label">Status</label>
+                        <select id="f-status">
+                            <option value="APPROVED">Approved / Paid</option>
+                            <option value="AWAITING REVIEW">Pending</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                    </div>
+
+                    <div
+                        style="
+                            margin-top: 2rem;
+                            display: flex;
+                            justify-content: flex-end;
+                            gap: 1rem;
+                        "
+                    >
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            onclick="app.closeEntryModal()"
+                        >
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn">
+                            Save Submission
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            const DB_NAME = "SurveyProDB_V2";
+            const DB_VERSION = 1;
+
+            class DB {
+                constructor() {
+                    this.db = null;
+                }
+                async init() {
+                    return new Promise((res, rej) => {
+                        const req = indexedDB.open(DB_NAME, DB_VERSION);
+                        req.onupgradeneeded = (e) => {
+                            const db = e.target.result;
+                            if (!db.objectStoreNames.contains("submissions")) {
+                                const s = db.createObjectStore("submissions", {
+                                    keyPath: "id",
+                                });
+                                s.createIndex("date", "date");
+                                s.createIndex("extId", "extId");
+                            }
+                            if (!db.objectStoreNames.contains("platforms")) {
+                                db.createObjectStore("platforms", {
+                                    keyPath: "id",
+                                });
+                            }
+                        };
+                        req.onsuccess = (e) => {
+                            this.db = e.target.result;
+                            res();
+                        };
+                        req.onerror = () => rej();
+                    });
+                }
+                async getAll(store) {
+                    const tx = this.db.transaction(store, "readonly");
+                    return new Promise((res) => {
+                        const req = tx.objectStore(store).getAll();
+                        req.onsuccess = () => res(req.result);
+                    });
+                }
+                async put(store, item) {
+                    const tx = this.db.transaction(store, "readwrite");
+                    tx.objectStore(store).put(item);
+                    return new Promise((res) => (tx.oncomplete = res));
+                }
+                async bulkPut(store, items) {
+                    const tx = this.db.transaction(store, "readwrite");
+                    const s = tx.objectStore(store);
+                    items.forEach((i) => s.put(i));
+                    return new Promise((res) => (tx.oncomplete = res));
+                }
+                async delete(store, id) {
+                    const tx = this.db.transaction(store, "readwrite");
+                    tx.objectStore(store).delete(id);
+                    return new Promise((res) => (tx.oncomplete = res));
+                }
+            }
+
+            class ChartEngine {
+                constructor(id) {
+                    this.canvas = document.getElementById(id);
+                    if (!this.canvas) return;
+                    this.ctx = this.canvas.getContext("2d");
+                    this.dpr = window.devicePixelRatio || 1;
+                    this.tooltip = document.getElementById("chart-tooltip");
+                }
+
+                setup() {
+                    const b = this.canvas.parentElement.getBoundingClientRect();
+                    this.canvas.width = b.width * this.dpr;
+                    this.canvas.height = b.height * this.dpr;
+                    this.ctx.scale(this.dpr, this.dpr);
+                    return { w: b.width, h: b.height };
+                }
+
+                drawGrowthChart(datasets, labels) {
+                    const { w, h } = this.setup();
+                    const pad = 40;
+                    const chartW = w - pad * 2;
+                    const chartH = h - pad * 2;
+
+                    let globalMax = 0;
+                    datasets.forEach((d) => {
+                        const lastVal = d.data[d.data.length - 1] || 0;
+                        if (lastVal > globalMax) globalMax = lastVal;
+                    });
+                    globalMax = Math.ceil(globalMax * 1.1) || 10;
+
+                    this.ctx.strokeStyle = "#334155";
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(pad, pad);
+                    this.ctx.lineTo(pad, h - pad);
+                    this.ctx.lineTo(w - pad, h - pad);
+                    this.ctx.stroke();
+
+                    this.ctx.fillStyle = "#94a3b8";
+                    this.ctx.font = "10px Inter";
+                    this.ctx.textAlign = "center";
+
+                    const skip = Math.ceil(labels.length / 10);
+                    labels.forEach((l, i) => {
+                        if (i % skip === 0 || i === labels.length - 1) {
+                            const x = pad + (i / (labels.length - 1)) * chartW;
+                            this.ctx.fillText(l, x, h - pad + 15);
+                        }
+                    });
+
+                    this.ctx.textAlign = "right";
+                    [0, 0.5, 1].forEach((pct) => {
+                        const y = h - pad - pct * chartH;
+                        this.ctx.fillText(
+                            "$" + (globalMax * pct).toFixed(0),
+                            pad - 5,
+                            y + 3,
+                        );
+                    });
+
+                    datasets.forEach((ds) => {
+                        this.ctx.strokeStyle = ds.color;
+                        this.ctx.lineWidth = 2.5;
+                        this.ctx.beginPath();
+                        ds.data.forEach((v, i) => {
+                            const x = pad + (i / (labels.length - 1)) * chartW;
+                            const y = h - pad - (v / globalMax) * chartH;
+                            if (i === 0) this.ctx.moveTo(x, y);
+                            else this.ctx.lineTo(x, y);
+                        });
+                        this.ctx.stroke();
+                    });
+
+                    // Tooltip logic
+                    this.canvas.onmousemove = (e) => {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const mx = e.clientX - rect.left;
+                        const idx = Math.round(
+                            ((mx - pad) / chartW) * (labels.length - 1),
+                        );
+
+                        if (idx >= 0 && idx < labels.length) {
+                            const x =
+                                pad + (idx / (labels.length - 1)) * chartW;
+                            this.ctx.clearRect(0, 0, w, h);
+                            this.drawGrowthChart(datasets, labels);
+
+                            this.ctx.setLineDash([5, 5]);
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(x, pad);
+                            this.ctx.lineTo(x, h - pad);
+                            this.ctx.stroke();
+                            this.ctx.setLineDash([]);
+
+                            let ttHtml = `<div style="font-weight:700;margin-bottom:4px">Day ${labels[idx]}</div>`;
+                            let dayTotal = 0;
+                            datasets.forEach((ds) => {
+                                const val = ds.data[idx];
+                                const prev = idx > 0 ? ds.data[idx - 1] : 0;
+                                const earnedToday = val - prev;
+                                if (earnedToday > 0 || val > 0) {
+                                    ttHtml += `<div style="display:flex;justify-content:space-between;gap:1rem;color:${ds.color}">
+                                    <span>${ds.name}</span>
+                                    <span>$${val.toFixed(2)} (+$${earnedToday.toFixed(2)})</span>
+                                </div>`;
+                                    dayTotal += val;
+                                }
+                            });
+                            ttHtml += `<div style="border-top:1px solid #334155;margin-top:4px;padding-top:4px;font-weight:700">Total: $${dayTotal.toFixed(2)}</div>`;
+
+                            this.tooltip.innerHTML = ttHtml;
+                            this.tooltip.style.display = "block";
+                            this.tooltip.style.left = mx + 15 + "px";
+                            this.tooltip.style.top =
+                                e.clientY - rect.top + "px";
+                        }
+                    };
+
+                    this.canvas.onmouseleave = () => {
+                        this.tooltip.style.display = "none";
+                        this.ctx.clearRect(0, 0, w, h);
+                        this.drawGrowthChart(datasets, labels);
+                    };
+                }
+            }
+
+            class TrackerApp {
+                constructor() {
+                    this.db = new DB();
+                    this.submissions = [];
+                    this.platforms = [];
+                    this.currentView = "dashboard";
+                    this.pendingImport = [];
+                }
+
+                async init() {
+                    await this.db.init();
+                    this.platforms = await this.db.getAll("platforms");
+                    if (!this.platforms.length) {
+                        const defaults = [
+                            {
+                                id: "prolific",
+                                name: "Prolific",
+                                color: "#38bdf8",
+                                system: true,
+                            },
+                            {
+                                id: "connect",
+                                name: "Connect",
+                                color: "#818cf8",
+                            },
+                            { id: "mturk", name: "MTurk", color: "#fb923c" },
+                        ];
+                        await this.db.bulkPut("platforms", defaults);
+                        this.platforms = defaults;
+                    }
+                    await this.loadData();
+                    this.setView("dashboard");
+                    window.addEventListener("resize", () => {
+                        if (this.currentView === "dashboard")
+                            this.refreshCharts();
+                    });
+                }
+
+                async loadData() {
+                    this.submissions = await this.db.getAll("submissions");
+                    this.submissions.sort(
+                        (a, b) => new Date(b.date) - new Date(a.date),
+                    );
+                }
+
+                setView(view) {
+                    this.currentView = view;
+                    const container = document.getElementById("view-container");
+                    container.innerHTML = document.getElementById(
+                        `tpl-${view}`,
+                    ).innerHTML;
+
+                    document.querySelectorAll(".nav-link").forEach((l) => {
+                        l.classList.toggle(
+                            "active",
+                            l.innerText.toLowerCase().includes(view),
+                        );
+                    });
+
+                    if (view === "dashboard") this.initDashboard();
+                    if (view === "history") this.refreshHistory();
+                    if (view === "platforms") this.initPlatforms();
+                    if (view === "import") this.initImport();
+                }
+
+                initDashboard() {
+                    const now = new Date();
+                    const todayStr = now.toLocaleDateString();
+                    const currentMonth = now.getMonth();
+                    const currentYear = now.getFullYear();
+
+                    let totalApproved = 0,
+                        totalPending = 0;
+                    let monthApproved = 0,
+                        monthPending = 0;
+                    let todayCount = 0;
+
+                    const platformEarnings = {};
+                    this.platforms.forEach(
+                        (p) =>
+                            (platformEarnings[p.id] = {
+                                approved: 0,
+                                pending: 0,
+                            }),
+                    );
+
+                    const sevenDaysAgo = new Date();
+                    sevenDaysAgo.setDate(now.getDate() - 7);
+                    let lastWeekProjected = 0;
+
+                    this.submissions.forEach((s) => {
+                        const amt = parseFloat(s.reward) || 0;
+                        const sDate = new Date(s.date);
+                        const sDateStr = sDate.toLocaleDateString();
+                        const isApproved =
+                            s.status === "APPROVED" || s.status === "PAID";
+                        const isAwaiting = s.status === "AWAITING REVIEW";
+
+                        if (isApproved) totalApproved += amt;
+                        if (isAwaiting) totalPending += amt;
+
+                        if (sDateStr === todayStr) {
+                            todayCount++;
+                            if (platformEarnings[s.platformId]) {
+                                if (isApproved)
+                                    platformEarnings[s.platformId].approved +=
+                                        amt;
+                                if (isAwaiting)
+                                    platformEarnings[s.platformId].pending +=
+                                        amt;
+                            }
+                        }
+
+                        if (
+                            sDate.getMonth() === currentMonth &&
+                            sDate.getFullYear() === currentYear
+                        ) {
+                            if (isApproved) monthApproved += amt;
+                            if (isAwaiting) monthPending += amt;
+                        }
+
+                        if (
+                            sDate >= sevenDaysAgo &&
+                            (isApproved || isAwaiting)
+                        ) {
+                            lastWeekProjected += amt;
+                        }
+                    });
+
+                    document.getElementById("stat-today").innerText =
+                        `$${Object.values(platformEarnings)
+                            .reduce((a, b) => a + b.approved, 0)
+                            .toFixed(2)}`;
+                    document.getElementById("stat-today-pending").innerText =
+                        `($${Object.values(platformEarnings)
+                            .reduce((a, b) => a + b.pending, 0)
+                            .toFixed(2)})`;
+                    document.getElementById("stat-today-breakdown").innerText =
+                        `${todayCount} surveys completed today`;
+
+                    document.getElementById("stat-month").innerText =
+                        `$${monthApproved.toFixed(2)}`;
+                    document.getElementById("stat-month-pending").innerText =
+                        `($${monthPending.toFixed(2)})`;
+
+                    document.getElementById("stat-all-time").innerText =
+                        `$${totalApproved.toFixed(2)}`;
+                    document.getElementById("stat-all-pending").innerText =
+                        `($${totalPending.toFixed(2)})`;
+                    document.getElementById("stat-all-count").innerText =
+                        `${this.submissions.length} studies recorded`;
+
+                    const dailyAvgProjected = lastWeekProjected / 7;
+                    const daysInMonth = new Date(
+                        currentYear,
+                        currentMonth + 1,
+                        0,
+                    ).getDate();
+                    const remainingDays = daysInMonth - now.getDate();
+                    const forecast =
+                        monthApproved +
+                        monthPending +
+                        dailyAvgProjected * remainingDays;
+                    document.getElementById("stat-forecast").innerText =
+                        `$${forecast.toFixed(2)}`;
+
+                    const breakdownList =
+                        document.getElementById("breakdown-list");
+                    const nonZeroPlatforms = this.platforms.filter(
+                        (p) =>
+                            platformEarnings[p.id].approved > 0 ||
+                            platformEarnings[p.id].pending > 0,
+                    );
+
+                    if (nonZeroPlatforms.length === 0) {
+                        breakdownList.innerHTML = `<div style="display:flex;justify-content:space-between;color:var(--text-dim)"><span>Other Platforms</span><span>$0.00</span></div>`;
+                    } else {
+                        breakdownList.innerHTML = nonZeroPlatforms
+                            .map(
+                                (p) => `
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="color:var(--text-dim)">${p.name}</span>
+                            <div style="font-weight:600;">
+                                $${platformEarnings[p.id].approved.toFixed(2)}
+                                ${platformEarnings[p.id].pending > 0 ? `<span style="color:var(--warning);font-size:0.8rem;margin-left:4px">($${platformEarnings[p.id].pending.toFixed(2)})</span>` : ""}
+                            </div>
+                        </div>
+                    `,
+                            )
+                            .join("");
+                    }
+
+                    const todayGrandTotal = Object.values(
+                        platformEarnings,
+                    ).reduce((a, b) => a + b.approved + b.pending, 0);
+                    document.getElementById("br-total").innerText =
+                        `$${todayGrandTotal.toFixed(2)}`;
+
+                    this.refreshCharts();
+                }
+
+                refreshCharts() {
+                    if (this.currentView !== "dashboard") return;
+
+                    const now = new Date();
+                    const daysInMonth = new Date(
+                        now.getFullYear(),
+                        now.getMonth() + 1,
+                        0,
+                    ).getDate();
+                    const labels = Array.from({ length: daysInMonth }, (_, i) =>
+                        (i + 1).toString(),
+                    );
+
+                    const datasets = this.platforms.map((p) => ({
+                        id: p.id,
+                        name: p.name,
+                        color: p.color,
+                        data: new Array(daysInMonth).fill(0),
+                    }));
+
+                    const currentMonth = now.getMonth();
+                    const currentYear = now.getFullYear();
+
+                    this.submissions.forEach((s) => {
+                        const sDate = new Date(s.date);
+                        if (
+                            sDate.getMonth() === currentMonth &&
+                            sDate.getFullYear() === currentYear &&
+                            (s.status === "APPROVED" || s.status === "PAID")
+                        ) {
+                            const dayIdx = sDate.getDate() - 1;
+                            const ds = datasets.find(
+                                (d) => d.id === s.platformId,
+                            );
+                            if (ds) ds.data[dayIdx] += parseFloat(s.reward);
+                        }
+                    });
+
+                    datasets.forEach((ds) => {
+                        for (let i = 1; i < ds.data.length; i++) {
+                            ds.data[i] = ds.data[i - 1] + ds.data[i];
+                        }
+                    });
+
+                    new ChartEngine("growth-chart").drawGrowthChart(
+                        datasets,
+                        labels,
+                    );
+                }
+
+                refreshHistory() {
+                    const search = (
+                        document.getElementById("hist-search")?.value || ""
+                    ).toLowerCase();
+                    const status =
+                        document.getElementById("hist-filter-status")?.value ||
+                        "all";
+                    const body = document.getElementById("history-body");
+                    if (!body) return;
+
+                    const filtered = this.submissions.filter((s) => {
+                        const matchesSearch = s.title
+                            .toLowerCase()
+                            .includes(search);
+                        const normalizedStatus =
+                            s.status === "PAID" ? "APPROVED" : s.status;
+                        const matchesStatus =
+                            status === "all" || normalizedStatus === status;
+                        return matchesSearch && matchesStatus;
+                    });
+
+                    body.innerHTML = filtered
+                        .slice(0, 100)
+                        .map(
+                            (s) => `
+                    <tr>
+                        <td style="color: ${this.platforms.find((p) => p.id === s.platformId)?.color || "#fff"}">
+                            ${this.platforms.find((p) => p.id === s.platformId)?.name || "Other"}
+                        </td>
+                        <td>${s.title}</td>
+                        <td>${new Date(s.date).toLocaleDateString()}</td>
+                        <td style="font-weight:700">$${parseFloat(s.reward).toFixed(2)}</td>
+                        <td><span class="badge badge-${s.status.split(" ")[0].toLowerCase()}">${s.status === "PAID" ? "APPROVED" : s.status}</span></td>
+                        <td>
+                            <button class="btn btn-outline" style="padding:4px 8px" onclick="app.openEntryModal('${s.id}')">Edit</button>
+                            <button class="btn btn-outline" style="padding:4px 8px; color:var(--error)" onclick="app.deleteEntry('${s.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `,
+                        )
+                        .join("");
+                }
+
+                openEntryModal(id = null) {
+                    const modal = document.getElementById("entry-modal");
+                    const form = document.getElementById("entry-form");
+                    const pSelect = document.getElementById("f-platform");
+
+                    pSelect.innerHTML = this.platforms
+                        .map(
+                            (p) => `<option value="${p.id}">${p.name}</option>`,
+                        )
+                        .join("");
+                    form.reset();
+                    document.getElementById("f-id").value = "";
+
+                    const now = new Date();
+                    const offset = now.getTimezoneOffset();
+                    const localDate = new Date(
+                        now.getTime() - offset * 60 * 1000,
+                    );
+                    document.getElementById("f-date").value = localDate
+                        .toISOString()
+                        .split("T")[0];
+
+                    document.getElementById("modal-title").innerText =
+                        "Manual Entry";
+
+                    if (id) {
+                        const s = this.submissions.find((x) => x.id === id);
+                        if (s) {
+                            document.getElementById("f-id").value = s.id;
+                            document.getElementById("f-platform").value =
+                                s.platformId;
+                            document.getElementById("f-title").value = s.title;
+                            document.getElementById("f-reward").value =
+                                s.reward;
+                            document.getElementById("f-date").value =
+                                s.date.split("T")[0];
+                            document.getElementById("f-status").value =
+                                s.status === "PAID" ? "APPROVED" : s.status;
+                            document.getElementById("modal-title").innerText =
+                                "Edit Entry";
+                        }
+                    }
+
+                    this.updateModalFields();
+                    modal.classList.remove("hidden");
+                }
+
+                updateModalFields() {
+                    const platformId =
+                        document.getElementById("f-platform").value;
+                    const prolificFields =
+                        document.getElementById("prolific-fields");
+                    const statusField = document.getElementById("status-field");
+
+                    if (platformId === "prolific") {
+                        prolificFields.classList.remove("hidden");
+                        statusField.classList.remove("hidden");
+                    } else {
+                        prolificFields.classList.add("hidden");
+                        statusField.classList.add("hidden");
+                    }
+                }
+
+                closeEntryModal() {
+                    document
+                        .getElementById("entry-modal")
+                        .classList.add("hidden");
+                }
+
+                async handleEntrySubmit(e) {
+                    e.preventDefault();
+                    const platformId =
+                        document.getElementById("f-platform").value;
+                    const id =
+                        document.getElementById("f-id").value ||
+                        "man-" + Date.now();
+
+                    const entry = {
+                        id,
+                        platformId: platformId,
+                        title:
+                            platformId === "prolific"
+                                ? document.getElementById("f-title").value ||
+                                  "Prolific Study"
+                                : "Earnings",
+                        reward: parseFloat(
+                            document.getElementById("f-reward").value,
+                        ),
+                        date: new Date(
+                            document.getElementById("f-date").value +
+                                "T12:00:00",
+                        ).toISOString(),
+                        status:
+                            platformId === "prolific"
+                                ? document.getElementById("f-status").value
+                                : "APPROVED",
+                    };
+
+                    await this.db.put("submissions", entry);
+                    await this.loadData();
+                    this.closeEntryModal();
+                    this.setView(this.currentView);
+                }
+
+                async deleteEntry(id) {
+                    if (confirm("Delete this record?")) {
+                        await this.db.delete("submissions", id);
+                        await this.loadData();
+                        this.refreshHistory();
+                    }
+                }
+
+                initPlatforms() {
+                    const list = document.getElementById("platforms-list");
+                    if (!list) return;
+                    list.innerHTML = this.platforms
+                        .map(
+                            (p) => `
+                    <div class="card" style="display:flex; justify-content:space-between; align-items:center">
+                        <div style="display:flex; align-items:center; gap:1rem">
+                            <div style="width:12px; height:12px; border-radius:50%; background:${p.color}"></div>
+                            <strong>${p.name} ${p.system ? '<small style="color:var(--text-dim)">(System)</small>' : ""}</strong>
+                        </div>
+                        ${!p.system ? `<button class="btn btn-outline" style="color:var(--error)" onclick="app.deletePlatform('${p.id}')">Delete</button>` : ""}
+                    </div>
+                `,
+                        )
+                        .join("");
+                }
+
+                async handlePlatformSubmit(e) {
+                    e.preventDefault();
+                    const nameValue = document.getElementById("p-name").value;
+                    const pId =
+                        nameValue.toLowerCase().replace(/\s/g, "-") +
+                        "-" +
+                        Date.now();
+                    const p = {
+                        id: pId,
+                        name: nameValue,
+                        color: document.getElementById("p-color").value,
+                    };
+                    await this.db.put("platforms", p);
+                    this.platforms = await this.db.getAll("platforms");
+                    this.initPlatforms();
+                    e.target.reset();
+                }
+
+                async deletePlatform(id) {
+                    const p = this.platforms.find((x) => x.id === id);
+                    if (p?.system) {
+                        alert("System platforms cannot be deleted.");
+                        return;
+                    }
+                    if (
+                        confirm(
+                            `Delete the platform "${p.name}"? Existing submissions will remain.`,
+                        )
+                    ) {
+                        await this.db.delete("platforms", id);
+                        this.platforms = await this.db.getAll("platforms");
+                        this.initPlatforms();
+                    }
+                }
+
+                initImport() {
+                    const dz = document.getElementById("drop-zone");
+                    const inp = document.getElementById("csv-input");
+                    if (!dz || !inp) return;
+                    dz.onclick = () => inp.click();
+                    dz.ondragover = (e) => {
+                        e.preventDefault();
+                        dz.style.borderColor = "var(--accent)";
+                    };
+                    dz.ondragleave = () =>
+                        (dz.style.borderColor = "var(--border)");
+                    dz.ondrop = (e) => {
+                        e.preventDefault();
+                        this.handleFile(e.dataTransfer.files[0]);
+                    };
+                    inp.onchange = (e) => this.handleFile(e.target.files[0]);
+                }
+
+                handleFile(file) {
+                    if (!file) return;
+                    const r = new FileReader();
+                    r.onload = (e) => this.parseCSV(e.target.result);
+                    r.readAsText(file);
+                }
+
+                parseCSV(text) {
+                    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+                    if (!lines.length) return;
+
+                    const headers = this.splitCSVRow(lines[0]).map((h) =>
+                        h.toLowerCase().trim(),
+                    );
+
+                    const findHeader = (possible) =>
+                        headers.findIndex((h) =>
+                            possible.some((p) => h.includes(p)),
+                        );
+
+                    const map = {
+                        id: findHeader([
+                            "submission_id",
+                            "submission id",
+                            "id",
+                        ]),
+                        name: findHeader(["study_name", "study name", "study"]),
+                        reward: findHeader(["reward", "amount", "pay"]),
+                        status: findHeader(["status"]),
+                        date: findHeader(["started_at", "start", "date"]),
+                    };
+
+                    const imported = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const row = this.splitCSVRow(lines[i]);
+                        if (row.length < 2) continue;
+
+                        const subId = row[map.id] || `auto-${Date.now()}-${i}`;
+                        const rawDate = row[map.date];
+
+                        let dateObj;
+                        if (
+                            rawDate &&
+                            !rawDate.toLowerCase().includes("z") &&
+                            !rawDate.includes("+")
+                        ) {
+                            dateObj = new Date(rawDate + " Z");
+                        } else {
+                            dateObj = new Date(rawDate);
+                        }
+
+                        if (isNaN(dateObj.getTime())) dateObj = new Date();
+
+                        let rawReward = row[map.reward] || "0";
+                        let isGBP =
+                            rawReward.includes("£") || rawReward.includes("ﾂ｣");
+                        let numericReward =
+                            parseFloat(rawReward.replace(/[^\d.-]/g, "")) || 0;
+                        if (isGBP) numericReward = numericReward * 1.3;
+
+                        imported.push({
+                            id: subId,
+                            platformId: "prolific",
+                            title: row[map.name] || "Untitled Prolific Study",
+                            reward: numericReward,
+                            status: (
+                                row[map.status] || "Pending"
+                            ).toUpperCase(),
+                            date: dateObj.toISOString(),
+                        });
+                    }
+
+                    this.pendingImport = imported;
+                    const dz = document.getElementById("drop-zone");
+                    const ip = document.getElementById("import-preview");
+                    const ps = document.getElementById("preview-stats");
+
+                    if (dz) dz.classList.add("hidden");
+                    if (ip) ip.classList.remove("hidden");
+                    if (ps)
+                        ps.innerText = `Matched ${imported.length} submissions. Existing entries will be updated.`;
+
+                    const tbody = document.querySelector(
+                        "#preview-table tbody",
+                    );
+                    if (tbody) {
+                        tbody.innerHTML = imported
+                            .slice(0, 10)
+                            .map(
+                                (s) => `
+                        <tr><td>${s.title}</td><td>${new Date(s.date).toLocaleDateString()}</td><td>$${s.reward.toFixed(2)}</td><td>${s.status}</td></tr>
+                    `,
+                            )
+                            .join("");
+                    }
+                }
+
+                splitCSVRow(line) {
+                    const result = [];
+                    let cur = "",
+                        inQuotes = false;
+                    for (let i = 0; i < line.length; i++) {
+                        let char = line[i];
+                        if (char === '"') {
+                            if (inQuotes && line[i + 1] === '"') {
+                                cur += '"';
+                                i++;
+                            } else {
+                                inQuotes = !inQuotes;
+                            }
+                        } else if (char === "," && !inQuotes) {
+                            result.push(cur.trim());
+                            cur = "";
+                        } else cur += char;
+                    }
+                    result.push(cur.trim());
+                    return result;
+                }
+
+                async commitImport() {
+                    await this.db.bulkPut("submissions", this.pendingImport);
+                    await this.loadData();
+                    this.setView("dashboard");
+                }
+
+                exportBackup() {
+                    const data = {
+                        submissions: this.submissions,
+                        platforms: this.platforms,
+                        ts: Date.now(),
+                    };
+                    const blob = new Blob([JSON.stringify(data)], {
+                        type: "application/json",
+                    });
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `survey_backup_${new Date().toISOString().split("T")[0]}.json`;
+                    a.click();
+                }
+
+                importBackup(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const r = new FileReader();
+                    r.onload = async (event) => {
+                        try {
+                            const data = JSON.parse(event.target.result);
+                            if (data.submissions)
+                                await this.db.bulkPut(
+                                    "submissions",
+                                    data.submissions,
+                                );
+                            if (data.platforms)
+                                await this.db.bulkPut(
+                                    "platforms",
+                                    data.platforms,
+                                );
+                            location.reload();
+                        } catch (err) {
+                            console.error("Failed to parse backup file", err);
+                        }
+                    };
+                    r.readAsText(file);
+                }
+
+                async nukeData() {
+                    if (confirm("WIPE EVERYTHING PERMANENTLY?")) {
+                        indexedDB.deleteDatabase(DB_NAME);
+                        location.reload();
+                    }
+                }
+            }
+
+            const app = new TrackerApp();
+            window.onload = () => app.init();
+        </script>
+    </body>
+</html>
