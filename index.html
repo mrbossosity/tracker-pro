@@ -128,10 +128,11 @@
                 margin-top: 0.25rem;
             }
             .stat-pending {
-                font-size: 1rem;
+                font-size: 0.8rem;
                 font-weight: 400;
                 color: var(--warning);
                 margin-left: 0.5rem;
+                white-space: nowrap;
             }
 
             .btn {
@@ -417,7 +418,7 @@
                     <div style="display: flex; align-items: baseline">
                         <div class="stat-val" id="stat-today">$0.00</div>
                         <span class="stat-pending" id="stat-today-pending"
-                            >($0.00)</span
+                            >($0.00 pending)</span
                         >
                     </div>
                     <div class="stat-sub" id="stat-today-breakdown">
@@ -429,7 +430,7 @@
                     <div style="display: flex; align-items: baseline">
                         <div class="stat-val" id="stat-month">$0.00</div>
                         <span class="stat-pending" id="stat-month-pending"
-                            >($0.00)</span
+                            >($0.00 pending)</span
                         >
                     </div>
                     <div class="stat-sub" id="stat-month-range">
@@ -454,7 +455,7 @@
                     <div style="display: flex; align-items: baseline">
                         <div class="stat-val" id="stat-all-time">$0.00</div>
                         <span class="stat-pending" id="stat-all-pending"
-                            >($0.00)</span
+                            >($0.00 pending)</span
                         >
                     </div>
                     <div class="stat-sub" id="stat-all-count">
@@ -1131,26 +1132,29 @@
                         }
                     });
 
+                    const todaySumApproved = Object.values(
+                        platformEarnings,
+                    ).reduce((a, b) => a + b.approved, 0);
+                    const todaySumPending = Object.values(
+                        platformEarnings,
+                    ).reduce((a, b) => a + b.pending, 0);
+
                     document.getElementById("stat-today").innerText =
-                        `$${Object.values(platformEarnings)
-                            .reduce((a, b) => a + b.approved, 0)
-                            .toFixed(2)}`;
+                        `$${(todaySumApproved + todaySumPending).toFixed(2)}`;
                     document.getElementById("stat-today-pending").innerText =
-                        `($${Object.values(platformEarnings)
-                            .reduce((a, b) => a + b.pending, 0)
-                            .toFixed(2)})`;
+                        `($${todaySumPending.toFixed(2)} pending)`;
                     document.getElementById("stat-today-breakdown").innerText =
                         `${todayCount} surveys completed today`;
 
                     document.getElementById("stat-month").innerText =
-                        `$${monthApproved.toFixed(2)}`;
+                        `$${(monthApproved + monthPending).toFixed(2)}`;
                     document.getElementById("stat-month-pending").innerText =
-                        `($${monthPending.toFixed(2)})`;
+                        `($${monthPending.toFixed(2)} pending)`;
 
                     document.getElementById("stat-all-time").innerText =
-                        `$${totalApproved.toFixed(2)}`;
+                        `$${(totalApproved + totalPending).toFixed(2)}`;
                     document.getElementById("stat-all-pending").innerText =
-                        `($${totalPending.toFixed(2)})`;
+                        `($${totalPending.toFixed(2)} pending)`;
                     document.getElementById("stat-all-count").innerText =
                         `${this.submissions.length} studies recorded`;
 
@@ -1180,25 +1184,26 @@
                         breakdownList.innerHTML = `<div style="display:flex;justify-content:space-between;color:var(--text-dim)"><span>Other Platforms</span><span>$0.00</span></div>`;
                     } else {
                         breakdownList.innerHTML = nonZeroPlatforms
-                            .map(
-                                (p) => `
+                            .map((p) => {
+                                const platApproved =
+                                    platformEarnings[p.id].approved;
+                                const platPending =
+                                    platformEarnings[p.id].pending;
+                                return `
                         <div style="display:flex;justify-content:space-between;align-items:center;">
                             <span style="color:var(--text-dim)">${p.name}</span>
                             <div style="font-weight:600;">
-                                $${platformEarnings[p.id].approved.toFixed(2)}
-                                ${platformEarnings[p.id].pending > 0 ? `<span style="color:var(--warning);font-size:0.8rem;margin-left:4px">($${platformEarnings[p.id].pending.toFixed(2)})</span>` : ""}
+                                $${(platApproved + platPending).toFixed(2)}
+                                ${platPending > 0 ? `<span style="color:var(--warning);font-size:0.8rem;margin-left:4px">($${platPending.toFixed(2)} pnd)</span>` : ""}
                             </div>
                         </div>
-                    `,
-                            )
+                    `;
+                            })
                             .join("");
                     }
 
-                    const todayGrandTotal = Object.values(
-                        platformEarnings,
-                    ).reduce((a, b) => a + b.approved + b.pending, 0);
                     document.getElementById("br-total").innerText =
-                        `$${todayGrandTotal.toFixed(2)}`;
+                        `$${(todaySumApproved + todaySumPending).toFixed(2)}`;
 
                     this.refreshCharts();
                 }
