@@ -565,9 +565,11 @@
                     (status/bonuses) and add new ones.
                 </p>
 
-                <div
+                <label
                     id="drop-zone"
+                    for="csv-input"
                     style="
+                        display: block;
                         border: 2px dashed var(--border);
                         padding: 4rem;
                         text-align: center;
@@ -598,7 +600,7 @@
                         accept=".csv"
                         class="hidden"
                     />
-                </div>
+                </label>
 
                 <div
                     id="import-preview"
@@ -950,7 +952,6 @@
                         this.ctx.stroke();
                     });
 
-                    // Tooltip logic
                     this.canvas.onmousemove = (e) => {
                         const rect = this.canvas.getBoundingClientRect();
                         const mx = e.clientX - rect.left;
@@ -1470,7 +1471,6 @@
                     const dz = document.getElementById("drop-zone");
                     const inp = document.getElementById("csv-input");
                     if (!dz || !inp) return;
-                    dz.onclick = () => inp.click();
                     dz.ondragover = (e) => {
                         e.preventDefault();
                         dz.style.borderColor = "var(--accent)";
@@ -1514,6 +1514,11 @@
                         reward: findHeader(["reward", "amount", "pay"]),
                         status: findHeader(["status"]),
                         date: findHeader(["started_at", "start", "date"]),
+                        code: findHeader([
+                            "completion_code",
+                            "completion code",
+                            "code",
+                        ]),
                     };
 
                     const imported = [];
@@ -1521,9 +1526,7 @@
                         const row = this.splitCSVRow(lines[i]);
                         if (row.length < 2) continue;
 
-                        const subId = row[map.id] || `auto-${Date.now()}-${i}`;
                         const rawDate = row[map.date];
-
                         let dateObj;
                         if (
                             rawDate &&
@@ -1536,6 +1539,33 @@
                         }
 
                         if (isNaN(dateObj.getTime())) dateObj = new Date();
+
+                        // DETERMINISTIC ID LOGIC
+                        // Addresses Bug 1 (Duplicate fallback) and Bug 2 (Missing counts)
+                        const submissionId =
+                            map.id !== -1 && row[map.id]
+                                ? row[map.id].trim()
+                                : "";
+                        const completionCode =
+                            map.code !== -1 && row[map.code]
+                                ? row[map.code].trim()
+                                : "";
+
+                        let subId;
+                        if (submissionId && submissionId !== "") {
+                            // Submission ID is globally unique for Prolific entries
+                            subId = submissionId;
+                        } else if (completionCode && completionCode !== "") {
+                            // Completion code is second priority
+                            subId = completionCode;
+                        } else {
+                            // Fallback for Returned/Timed out: Name + Exact Date/Time
+                            // This satisfies the request to check for identical name/date match
+                            const nameSlug = (row[map.name] || "study")
+                                .toLowerCase()
+                                .replace(/[^a-z0-9]/g, "");
+                            subId = `auto-${nameSlug}-${dateObj.getTime()}`;
+                        }
 
                         let rawReward = row[map.reward] || "0";
                         let isGBP =
@@ -1564,7 +1594,7 @@
                     if (dz) dz.classList.add("hidden");
                     if (ip) ip.classList.remove("hidden");
                     if (ps)
-                        ps.innerText = `Matched ${imported.length} submissions. Existing entries will be updated.`;
+                        ps.innerText = `Matched ${imported.length} submissions. Existing entries will be updated based on unique study identifiers.`;
 
                     const tbody = document.querySelector(
                         "#preview-table tbody",
