@@ -309,6 +309,33 @@
                     <span>TrackerPro</span>
                 </div>
 
+                <!-- Gist Sync Status Indicator -->
+                <div
+                    style="
+                        font-size: 0.75rem;
+                        color: var(--text-dim);
+                        margin-bottom: 1.5rem;
+                        display: flex;
+                        align-items: center;
+                        gap: 0.5rem;
+                        padding: 0 0.5rem;
+                        margin-top: -1.5rem;
+                    "
+                >
+                    <span
+                        id="sidebar-sync-dot"
+                        style="
+                            display: inline-block;
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 50%;
+                            background: var(--text-dim);
+                            flex-shrink: 0;
+                        "
+                    ></span>
+                    <span id="sidebar-sync-text">Initializing...</span>
+                </div>
+
                 <nav>
                     <div
                         class="nav-link active"
@@ -731,6 +758,50 @@
                         />
                     </div>
                 </div>
+
+                <!-- Gist Cloud Sync Control Panel -->
+                <div class="card">
+                    <h3>Gist Cloud Sync</h3>
+                    <p
+                        style="
+                            color: var(--text-dim);
+                            font-size: 0.9rem;
+                            margin: 1rem 0;
+                        "
+                    >
+                        Your data automatically syncs with your GitHub Gist in
+                        the background when adding or modifying records.
+                    </p>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
+                        <button
+                            class="btn btn-success"
+                            onclick="app.pullFromGist(true)"
+                        >
+                            Pull from Cloud
+                        </button>
+                        <button
+                            class="btn btn-outline"
+                            onclick="app.pushToGist()"
+                        >
+                            Push to Cloud
+                        </button>
+                    </div>
+                    <p
+                        style="
+                            font-size: 0.8rem;
+                            color: var(--text-dim);
+                            margin-top: 1rem;
+                        "
+                    >
+                        Status:
+                        <span
+                            id="gist-status-text"
+                            style="font-weight: 600; color: var(--text-dim)"
+                            >Ready</span
+                        >
+                    </p>
+                </div>
+
                 <div class="card">
                     <h3>Danger Zone</h3>
                     <p
@@ -825,6 +896,11 @@
         <script>
             const DB_NAME = "SurveyProDB_V2";
             const DB_VERSION = 1;
+
+            // GitHub Gist configurations
+            const GIST_ID = "db8032878e3941a6dd66a62b787d97ad";
+            const GH_TOKEN = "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";
+            const FILE_NAME = "survey_data.json";
 
             class DB {
                 constructor() {
@@ -1011,6 +1087,8 @@
                     this.platforms = [];
                     this.currentView = "dashboard";
                     this.pendingImport = [];
+                    this.syncStatusText = "Initializing...";
+                    this.syncStatusType = "warning";
                 }
 
                 async init() {
@@ -1040,6 +1118,9 @@
                         if (this.currentView === "dashboard")
                             this.refreshCharts();
                     });
+
+                    // Auto-pull and merge sync from Gist cloud on app load
+                    this.pullFromGist();
                 }
 
                 async loadData() {
@@ -1067,6 +1148,148 @@
                     if (view === "history") this.refreshHistory();
                     if (view === "platforms") this.initPlatforms();
                     if (view === "import") this.initImport();
+                    if (view === "settings") this.initSettings();
+                }
+
+                // Gist Sync Logic Definitions
+                async updateSyncStatus(text, type) {
+                    this.syncStatusText = text;
+                    this.syncStatusType = type;
+
+                    const el = document.getElementById("gist-status-text");
+                    if (el) {
+                        el.innerText = text;
+                        if (type === "success")
+                            el.style.color = "var(--success)";
+                        else if (type === "warning")
+                            el.style.color = "var(--warning)";
+                        else if (type === "error")
+                            el.style.color = "var(--error)";
+                        else el.style.color = "var(--text-dim)";
+                    }
+
+                    const sidebarEl =
+                        document.getElementById("sidebar-sync-text");
+                    if (sidebarEl) sidebarEl.innerText = text;
+
+                    const sidebarDot =
+                        document.getElementById("sidebar-sync-dot");
+                    if (sidebarDot) {
+                        if (type === "success")
+                            sidebarDot.style.backgroundColor = "var(--success)";
+                        else if (type === "warning")
+                            sidebarDot.style.backgroundColor = "var(--warning)";
+                        else if (type === "error")
+                            sidebarDot.style.backgroundColor = "var(--error)";
+                        else
+                            sidebarDot.style.backgroundColor =
+                                "var(--text-dim)";
+                    }
+                }
+
+                async pullFromGist(isManual = false) {
+                    this.updateSyncStatus("Syncing...", "warning");
+                    try {
+                        const response = await fetch(
+                            `https://api.github.com/gists/${GIST_ID}`,
+                            {
+                                headers: { Authorization: `token ${GH_TOKEN}` },
+                            },
+                        );
+                        if (!response.ok) throw new Error("Gist fetch failed");
+                        const gist = await response.json();
+                        const rawContent = gist.files[FILE_NAME]?.content;
+                        if (!rawContent) {
+                            this.updateSyncStatus("Gist empty", "warning");
+                            return;
+                        }
+                        const data = JSON.parse(rawContent);
+
+                        let updated = false;
+                        if (data.submissions && data.submissions.length > 0) {
+                            await this.db.bulkPut(
+                                "submissions",
+                                data.submissions,
+                            );
+                            updated = true;
+                        }
+                        if (data.platforms && data.platforms.length > 0) {
+                            await this.db.bulkPut("platforms", data.platforms);
+                            updated = true;
+                        }
+
+                        if (updated) {
+                            await this.loadData();
+                            this.platforms = await this.db.getAll("platforms");
+                            if (this.currentView === "dashboard")
+                                this.initDashboard();
+                            if (this.currentView === "history")
+                                this.refreshHistory();
+                            if (this.currentView === "platforms")
+                                this.initPlatforms();
+                        }
+
+                        this.updateSyncStatus("Synced", "success");
+
+                        // Push any local merged records back up immediately (two-way sync)
+                        if (!isManual) {
+                            await this.pushToGist(true);
+                        }
+                    } catch (err) {
+                        console.error("Gist pull error:", err);
+                        this.updateSyncStatus("Sync failed", "error");
+                    }
+                }
+
+                async pushToGist(silent = false) {
+                    if (!silent) this.updateSyncStatus("Syncing...", "warning");
+                    try {
+                        const submissions = await this.db.getAll("submissions");
+                        const platforms = await this.db.getAll("platforms");
+                        const payload = {
+                            submissions,
+                            platforms,
+                            ts: Date.now(),
+                        };
+
+                        const response = await fetch(
+                            `https://api.github.com/gists/${GIST_ID}`,
+                            {
+                                method: "PATCH",
+                                headers: {
+                                    Authorization: `token ${GH_TOKEN}`,
+                                    "Content-Type": "application/json",
+                                },
+                                body: JSON.stringify({
+                                    files: {
+                                        [FILE_NAME]: {
+                                            content: JSON.stringify(
+                                                payload,
+                                                null,
+                                                2,
+                                            ),
+                                        },
+                                    },
+                                }),
+                            },
+                        );
+
+                        if (response.ok) {
+                            this.updateSyncStatus("Synced", "success");
+                        } else {
+                            throw new Error("Failed to write to Gist");
+                        }
+                    } catch (err) {
+                        console.error("Gist push error:", err);
+                        this.updateSyncStatus("Sync failed", "error");
+                    }
+                }
+
+                initSettings() {
+                    this.updateSyncStatus(
+                        this.syncStatusText,
+                        this.syncStatusType,
+                    );
                 }
 
                 initDashboard() {
@@ -1404,6 +1627,9 @@
                     await this.loadData();
                     this.closeEntryModal();
                     this.setView(this.currentView);
+
+                    // Sync up to Gist after manual add/edit
+                    this.pushToGist();
                 }
 
                 async deleteEntry(id) {
@@ -1411,6 +1637,9 @@
                         await this.db.delete("submissions", id);
                         await this.loadData();
                         this.refreshHistory();
+
+                        // Sync up deletions to Gist
+                        this.pushToGist();
                     }
                 }
 
@@ -1448,6 +1677,9 @@
                     this.platforms = await this.db.getAll("platforms");
                     this.initPlatforms();
                     e.target.reset();
+
+                    // Sync custom platforms to Gist
+                    this.pushToGist();
                 }
 
                 async deletePlatform(id) {
@@ -1464,6 +1696,9 @@
                         await this.db.delete("platforms", id);
                         this.platforms = await this.db.getAll("platforms");
                         this.initPlatforms();
+
+                        // Sync platform deletion to Gist
+                        this.pushToGist();
                     }
                 }
 
@@ -1637,6 +1872,9 @@
                     await this.db.bulkPut("submissions", this.pendingImport);
                     await this.loadData();
                     this.setView("dashboard");
+
+                    // Sync mass imported records to Gist
+                    this.pushToGist();
                 }
 
                 exportBackup() {
@@ -1671,6 +1909,9 @@
                                     "platforms",
                                     data.platforms,
                                 );
+
+                            // Push database state back to cloud, then refresh
+                            await this.pushToGist();
                             location.reload();
                         } catch (err) {
                             console.error("Failed to parse backup file", err);
@@ -1681,6 +1922,44 @@
 
                 async nukeData() {
                     if (confirm("WIPE EVERYTHING PERMANENTLY?")) {
+                        if (
+                            confirm(
+                                "Do you also want to clear your synced Gist cloud database?",
+                            )
+                        ) {
+                            try {
+                                await fetch(
+                                    `https://api.github.com/gists/${GIST_ID}`,
+                                    {
+                                        method: "PATCH",
+                                        headers: {
+                                            Authorization: `token ${GH_TOKEN}`,
+                                            "Content-Type": "application/json",
+                                        },
+                                        body: JSON.stringify({
+                                            files: {
+                                                [FILE_NAME]: {
+                                                    content: JSON.stringify(
+                                                        {
+                                                            submissions: [],
+                                                            platforms: [],
+                                                            ts: Date.now(),
+                                                        },
+                                                        null,
+                                                        2,
+                                                    ),
+                                                },
+                                            },
+                                        }),
+                                    },
+                                );
+                            } catch (e) {
+                                console.error(
+                                    "Could not nuke cloud Gist storage:",
+                                    e,
+                                );
+                            }
+                        }
                         indexedDB.deleteDatabase(DB_NAME);
                         location.reload();
                     }
