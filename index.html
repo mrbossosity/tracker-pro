@@ -769,10 +769,57 @@
                             margin: 1rem 0;
                         "
                     >
-                        Your data automatically syncs with your GitHub Gist in
-                        the background when adding or modifying records.
+                        Configure your credentials to avoid automatic key
+                        revocation. They are saved entirely in your local
+                        browser.
                     </p>
-                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
+                    <div
+                        style="
+                            margin-bottom: 1rem;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 0.75rem;
+                        "
+                    >
+                        <div>
+                            <label class="stat-label" style="font-size: 0.75rem"
+                                >Gist ID</label
+                            >
+                            <input
+                                type="text"
+                                id="sync-gist-id"
+                                style="margin-top: 0.25rem"
+                                placeholder="Gist ID"
+                            />
+                        </div>
+                        <div>
+                            <label class="stat-label" style="font-size: 0.75rem"
+                                >GitHub Token</label
+                            >
+                            <input
+                                type="password"
+                                id="sync-gist-token"
+                                style="margin-top: 0.25rem"
+                                placeholder="ghp_..."
+                            />
+                        </div>
+                        <button
+                            class="btn btn-outline"
+                            style="align-self: flex-start"
+                            onclick="app.saveSyncCredentials()"
+                        >
+                            Save Credentials
+                        </button>
+                    </div>
+                    <div
+                        style="
+                            display: flex;
+                            gap: 0.5rem;
+                            flex-wrap: wrap;
+                            border-top: 1px solid var(--border);
+                            padding-top: 1rem;
+                        "
+                    >
                         <button
                             class="btn btn-success"
                             onclick="app.pullFromGist(true)"
@@ -897,10 +944,19 @@
             const DB_NAME = "SurveyProDB_V2";
             const DB_VERSION = 1;
 
-            // GitHub Gist configurations
-            const GIST_ID = "db8032878e3941a6dd66a62b787d97ad";
-            const GH_TOKEN = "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";
+            // GitHub Gist configurations fallbacks (Emptied to prevent automated scanner revocation)
+            const GIST_ID = "";
+            const GH_TOKEN = "";
             const FILE_NAME = "survey_data.json";
+
+            // Credentials safe-fetch helpers
+            function getGistId() {
+                return localStorage.getItem("survey_gist_id") || GIST_ID;
+            }
+
+            function getGhToken() {
+                return localStorage.getItem("survey_gist_token") || GH_TOKEN;
+            }
 
             class DB {
                 constructor() {
@@ -1124,7 +1180,26 @@
                 }
 
                 async loadData() {
-                    this.submissions = await this.db.getAll("submissions");
+                    let rawSubmissions = await this.db.getAll("submissions");
+
+                    // Self-healing check: Automatically find and permanently delete
+                    // any returned or active submissions lurking in IndexedDB.
+                    const toClean = rawSubmissions.filter((s) => {
+                        const status = (s.status || "").toUpperCase().trim();
+                        return status === "RETURNED" || status === "ACTIVE";
+                    });
+
+                    if (toClean.length > 0) {
+                        console.log(
+                            `Auto-purging ${toClean.length} returned/active studies from IndexedDB.`,
+                        );
+                        for (const s of toClean) {
+                            await this.db.delete("submissions", s.id);
+                        }
+                        rawSubmissions = await this.db.getAll("submissions");
+                    }
+
+                    this.submissions = rawSubmissions;
                     this.submissions.sort(
                         (a, b) => new Date(b.date) - new Date(a.date),
                     );
@@ -1187,13 +1262,42 @@
                     }
                 }
 
+                async saveSyncCredentials() {
+                    const idVal = document
+                        .getElementById("sync-gist-id")
+                        .value.trim();
+                    const tokenVal = document
+                        .getElementById("sync-gist-token")
+                        .value.trim();
+
+                    if (idVal) localStorage.setItem("survey_gist_id", idVal);
+                    if (tokenVal)
+                        localStorage.setItem("survey_gist_token", tokenVal);
+
+                    alert(
+                        "Sync credentials saved locally! Running cloud sync to test connection...",
+                    );
+                    await this.pullFromGist(true);
+                }
+
                 async pullFromGist(isManual = false) {
+                    const gId = getGistId();
+                    const token = getGhToken();
+
+                    if (!gId || !token) {
+                        this.updateSyncStatus(
+                            "Gist credentials missing",
+                            "warning",
+                        );
+                        return;
+                    }
+
                     this.updateSyncStatus("Syncing...", "warning");
                     try {
                         const response = await fetch(
-                            `https://api.github.com/gists/${GIST_ID}`,
+                            `https://api.github.com/gists/${gId}`,
                             {
-                                headers: { Authorization: `token ${GH_TOKEN}` },
+                                headers: { Authorization: `token ${token}` },
                             },
                         );
                         if (!response.ok) throw new Error("Gist fetch failed");
@@ -1242,6 +1346,17 @@
                 }
 
                 async pushToGist(silent = false) {
+                    const gId = getGistId();
+                    const token = getGhToken();
+
+                    if (!gId || !token) {
+                        this.updateSyncStatus(
+                            "Gist credentials missing",
+                            "warning",
+                        );
+                        return;
+                    }
+
                     if (!silent) this.updateSyncStatus("Syncing...", "warning");
                     try {
                         const submissions = await this.db.getAll("submissions");
@@ -1253,11 +1368,11 @@
                         };
 
                         const response = await fetch(
-                            `https://api.github.com/gists/${GIST_ID}`,
+                            `https://api.github.com/gists/${gId}`,
                             {
                                 method: "PATCH",
                                 headers: {
-                                    Authorization: `token ${GH_TOKEN}`,
+                                    Authorization: `token ${token}`,
                                     "Content-Type": "application/json",
                                 },
                                 body: JSON.stringify({
@@ -1290,6 +1405,16 @@
                         this.syncStatusText,
                         this.syncStatusType,
                     );
+
+                    const idInput = document.getElementById("sync-gist-id");
+                    const tokenInput =
+                        document.getElementById("sync-gist-token");
+                    if (idInput)
+                        idInput.value =
+                            localStorage.getItem("survey_gist_id") || "";
+                    if (tokenInput)
+                        tokenInput.value =
+                            localStorage.getItem("survey_gist_token") || "";
                 }
 
                 initDashboard() {
@@ -1761,6 +1886,17 @@
                         const row = this.splitCSVRow(lines[i]);
                         if (row.length < 2) continue;
 
+                        const rowStatus = (row[map.status] || "Pending")
+                            .toUpperCase()
+                            .trim();
+                        // Ignore study imports that have a status of "RETURNED" or "ACTIVE" (no earnings value)
+                        if (
+                            rowStatus === "RETURNED" ||
+                            rowStatus === "ACTIVE"
+                        ) {
+                            continue;
+                        }
+
                         const rawDate = row[map.date];
                         let dateObj;
                         if (
@@ -1776,7 +1912,6 @@
                         if (isNaN(dateObj.getTime())) dateObj = new Date();
 
                         // DETERMINISTIC ID LOGIC
-                        // Addresses Bug 1 (Duplicate fallback) and Bug 2 (Missing counts)
                         const submissionId =
                             map.id !== -1 && row[map.id]
                                 ? row[map.id].trim()
@@ -1795,7 +1930,6 @@
                             subId = completionCode;
                         } else {
                             // Fallback for Returned/Timed out: Name + Exact Date/Time
-                            // This satisfies the request to check for identical name/date match
                             const nameSlug = (row[map.name] || "study")
                                 .toLowerCase()
                                 .replace(/[^a-z0-9]/g, "");
@@ -1814,9 +1948,7 @@
                             platformId: "prolific",
                             title: row[map.name] || "Untitled Prolific Study",
                             reward: numericReward,
-                            status: (
-                                row[map.status] || "Pending"
-                            ).toUpperCase(),
+                            status: rowStatus,
                             date: dateObj.toISOString(),
                         });
                     }
@@ -1829,7 +1961,7 @@
                     if (dz) dz.classList.add("hidden");
                     if (ip) ip.classList.remove("hidden");
                     if (ps)
-                        ps.innerText = `Matched ${imported.length} submissions. Existing entries will be updated based on unique study identifiers.`;
+                        ps.innerText = `Matched ${imported.length} submissions (excluding active and returned studies). Existing entries will be updated based on unique study identifiers.`;
 
                     const tbody = document.querySelector(
                         "#preview-table tbody",
@@ -1929,11 +2061,11 @@
                         ) {
                             try {
                                 await fetch(
-                                    `https://api.github.com/gists/${GIST_ID}`,
+                                    `https://api.github.com/gists/${getGistId()}`,
                                     {
                                         method: "PATCH",
                                         headers: {
-                                            Authorization: `token ${GH_TOKEN}`,
+                                            Authorization: `token ${getGhToken()}`,
                                             "Content-Type": "application/json",
                                         },
                                         body: JSON.stringify({
